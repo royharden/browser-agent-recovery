@@ -59,6 +59,58 @@ class Authority:
     def close(self) -> None:
         self._db.close()
 
+    def committed_state(self, run_id: str) -> dict[str, object]:
+        """Read rows already committed in this store.
+
+        A later process may open the same file and call this. It does not
+        continue the original clock domain: mutation and live history still
+        go through ``_run`` and refuse a restarted clock or another epoch.
+        """
+        if not run_id:
+            raise ValueError("run identity required")
+        self._db.execute("BEGIN")
+        try:
+            row = self._db.execute(
+                "SELECT run,epoch,family,version,sealed FROM runs WHERE run=?",
+                (run_id,),
+            ).fetchone()
+            if row is None:
+                raise ValueError("unknown run")
+            items = [
+                {"id": item["id"], "deleted": int(item["deleted"])}
+                for item in self._db.execute(
+                    "SELECT id,deleted FROM items WHERE run=? ORDER BY id",
+                    (run_id,),
+                )
+            ]
+            effects = [
+                {
+                    "seq": int(effect["seq"]),
+                    "kind": effect["kind"],
+                    "target": effect["target"],
+                    "payload": effect["payload"],
+                    "version": int(effect["version"]),
+                }
+                for effect in self._db.execute(
+                    "SELECT seq,kind,target,payload,version FROM effects "
+                    "WHERE run=? ORDER BY seq",
+                    (run_id,),
+                )
+            ]
+            self._db.execute("COMMIT")
+        except Exception:
+            self._db.execute("ROLLBACK")
+            raise
+        return {
+            "run_id": row["run"],
+            "epoch": row["epoch"],
+            "family": row["family"],
+            "version": int(row["version"]),
+            "sealed": int(row["sealed"]),
+            "items": items,
+            "effects": effects,
+        }
+
     def now_ns(self) -> int:
         """Trusted same-domain timestamp, never a worker supplied clock."""
         return time.monotonic_ns()
