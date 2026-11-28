@@ -1,7 +1,31 @@
 # browser-agent-recovery
 
-M18 source construction. **Dirty Mode; runtime unverified.** All model cells are
-**not yet measured**. This source is not a qualified keyless instrument.
+A research harness for testing whether browser agents can recover from faults
+using only visible page state. It is written in standard-library Python 3.12+ and
+has no third-party dependencies. Playwright is loaded lazily and only when a
+browser command needs it.
+
+## What has been checked (2026-11-28)
+
+- The package compiles under Python 3.12 (`python -m compileall src`).
+- The `rlab` console entry point loads and lists its subcommands: `tasks`, `run`,
+  `matrix`, `freeze`, `report`, `verify-report` and `admit`.
+- `tests/test_durable_authority.py` passes (3 tests). It checks that a new process
+  can reopen the SQLite authority file and read the committed items and effects,
+  and that live mutation still refuses a restarted clock or a different epoch.
+
+  ```
+  PYTHONPATH=src python -m unittest discover -s tests
+  ```
+
+Nothing else has been run. No browser, matrix, solver or report run has
+happened, and all model cells are **not yet measured**. Treat the rest of this
+document as a description of source that has been written but not yet tested.
+
+## Construction notes
+
+M18 source construction. **Dirty Mode; runtime unverified.** This source is not
+a qualified keyless instrument.
 
 Fixed application source now includes an inherited-capability worker control loop,
 public capture/action owner, typed browser-authority receipt IPC consumer and lazy
@@ -49,11 +73,11 @@ Spec-bearing JSON and HTML are private operator artifacts; retain them outside
 this product tree and out of actor observations/public demo bundles. Verification
 requires independently trusted pins and expected-input digest anchors.
 
-Only static syntax/diff inspection and source review are allowed in this phase.
-Runtime tests, browser/worker isolation, trusted bridge installation, fault/lag
-qualification, scoring, admission and joined producer/consumer validation remain
-deferred. No dependency lock was generated, tooling installed, model called,
-key/account configured, server started, remote pushed or artifact published.
+Apart from the durable-authority test above, runtime tests,
+browser/worker isolation, trusted bridge installation, fault/lag qualification,
+scoring, admission and joined producer/consumer validation remain deferred. No
+dependency lock was generated, model called, key/account configured, server
+started or artifact published.
 Dependencies remain empty; no licence clearance is asserted. Independent
 authorship/data admission, licence clearance and private oracle qualification
 remain pending Roy; source construction does not mark these gates PASS.
